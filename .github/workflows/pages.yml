@@ -1,0 +1,115 @@
+name: Publish GitHub Pages
+
+on:
+  workflow_run:
+    workflows: ['Check and build']
+    branches: [dev, main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+# Pages replaces the full site on every deploy. Keep a single publishing queue
+# and resolve both verified revisions when the job starts, not at event time.
+concurrency:
+  group: transfer-kavkaz-pages
+  cancel-in-progress: false
+
+env:
+  ASTRO_TELEMETRY_DISABLED: '1'
+  SITE_INDEXABLE: 'false'
+
+jobs:
+  assemble:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Resolve last verified commit on each branch
+        id: versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for branch in main dev; do
+            sha=$(gh api --method GET "repos/${GITHUB_REPOSITORY}/actions/workflows/check.yml/runs" \
+              -f branch="$branch" -f event=push -f status=success -F per_page=1 \
+              --jq '.workflow_runs[0].head_sha // empty')
+            if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::No successful push build found for $branch"
+              exit 1
+            fi
+            echo "$branch=$sha" >> "$GITHUB_OUTPUT"
+            echo "$branch: $sha"
+          done
+      - name: Check out main
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.versions.outputs.main }}
+          path: release
+          persist-credentials: false
+      - name: Check out dev
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.versions.outputs.dev }}
+          path: preview
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build main for the current site URL
+        working-directory: release
+        env:
+          PAGES_PREVIEW: 'false'
+        run: |
+          npm ci
+          npm run build
+      - name: Build dev for /preview/
+        working-directory: preview
+        env:
+          PAGES_PREVIEW: 'true'
+        run: |
+          npm ci
+          npm run build
+      - name: Assemble both versions
+        env:
+          MAIN_SHA: ${{ steps.versions.outputs.main }}
+          DEV_SHA: ${{ steps.versions.outputs.dev }}
+        run: |
+          set -euo pipefail
+          test -f release/dist/index.html
+          test -f preview/dist/index.html
+          grep -Fq 'href="/transfer-kavkaz/preview/' preview/dist/index.html
+          grep -Fq '<meta name="robots" content="noindex">' preview/dist/index.html
+          test ! -e release/dist/preview
+          mv preview/dist release/dist/preview
+          printf '{"branch":"main","commit":"%s"}\n' "$MAIN_SHA" > release/dist/build-info.json
+          printf '{"branch":"dev","commit":"%s"}\n' "$DEV_SHA" > release/dist/preview/build-info.json
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: release/dist
+
+  deploy:
+    needs: assemble
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Deploy both versions
+        id: deployment
+        uses: actions/deploy-pages@v4
