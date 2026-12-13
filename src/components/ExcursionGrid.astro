@@ -1,0 +1,92 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import Icon from './Icon.astro';
+import { excursionUrl } from '../lib/urls';
+
+interface Props {
+  excursions: CollectionEntry<'excursions'>[];
+  heading?: 'h2' | 'h3';
+  prioritizeFirst?: boolean;
+}
+
+const { excursions, heading: Heading = 'h3', prioritizeFirst = false } = Astro.props;
+---
+
+<ul class="excursion-grid">
+  {excursions.map(({ id, data }, index) => (
+    <li>
+      <a class="excursion-card" href={excursionUrl(id)}>
+        <Image {...data.cover} width={640} widths={[320, 480, 640, 800]} sizes="(min-width: 80rem) 384px, (min-width: 58rem) 30vw, (min-width: 36rem) 45vw, 92vw" format="webp" quality={77} priority={prioritizeFirst && index === 0} />
+        <div class="card-copy">
+          <p class="card-region">{data.region}</p>
+          <Heading>{data.title}</Heading>
+          <p class="card-summary">{data.summary}</p>
+          <div class="card-footer">
+            <p>{data.duration} · {data.group}</p>
+            <span class="card-arrow"><Icon name="diagonal" size={19} /></span>
+          </div>
+        </div>
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .excursion-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .excursion-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: #fffdf8;
+    text-decoration: none;
+  }
+
+  .excursion-card :global(img) {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    background: var(--sand);
+  }
+
+  .card-copy { display: flex; flex: 1; flex-direction: column; gap: .45rem; padding: 1rem; }
+  .card-copy :is(h2,h3) { font-size: var(--text-card); text-wrap: initial; }
+  .card-region, .card-summary { color: var(--muted); }
+  .card-region { font-size: .78rem; }
+  .card-summary { font-size: .92rem; }
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .8rem;
+    margin-top: auto;
+    padding-top: .55rem;
+    color: var(--forest);
+    font-size: .84rem;
+    font-weight: 650;
+  }
+  .card-arrow {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.3rem;
+    height: 2.3rem;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+  }
+
+  a:hover .card-arrow, a:focus-visible .card-arrow { background: var(--forest); color: var(--paper); }
+  @media (min-width: 36rem) { .excursion-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 58rem) { .excursion-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+</style>

@@ -14,5 +14,6 @@ export const navigation = [
   { label: 'О нас', path: '#about' },
   { label: 'Автомобиль', path: '#vehicle' },
   { label: 'Направления', path: 'routes/' },
+  { label: 'Экскурсии', path: 'excursions/' },
   { label: 'Контакты', path: '#contacts' },
 ];

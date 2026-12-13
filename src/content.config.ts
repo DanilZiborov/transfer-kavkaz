@@ -23,4 +23,22 @@ const routes = defineCollection({
   }),
 });
 
-export const collections = { routes };
+const nonEmpty = z.string().trim().min(1);
+
+const excursions = defineCollection({
+  loader: file('src/content/excursions.json'),
+  schema: ({ image }) => z.object({
+    id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    title: nonEmpty,
+    region: nonEmpty,
+    summary: nonEmpty,
+    description: nonEmpty,
+    duration: nonEmpty,
+    group: nonEmpty,
+    cover: z.object({ src: image(), alt: nonEmpty }),
+    stops: z.array(z.object({ title: nonEmpty, description: nonEmpty })).min(2),
+    order: z.number().int().nonnegative(),
+  }),
+});
+
+export const collections = { routes, excursions };

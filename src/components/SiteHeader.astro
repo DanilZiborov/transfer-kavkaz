@@ -5,7 +5,12 @@ import Icon from './Icon.astro';
 import { navigation } from '../data/site';
 import { localUrl } from '../lib/urls';
 
-const onRoutes = Astro.url.pathname.startsWith(localUrl('routes/'));
+function navigationState(path: string) {
+  if (path.startsWith('#')) return;
+  const href = localUrl(path);
+  if (Astro.url.pathname === href) return 'page';
+  if (Astro.url.pathname.startsWith(href)) return 'location';
+}
 ---
 
 <header class="site-header">
@@ -13,7 +18,7 @@ const onRoutes = Astro.url.pathname.startsWith(localUrl('routes/'));
     <Brand />
     <nav class="desktop-nav" aria-label="Основная навигация">
       {navigation.map(({ label, path }) => (
-        <a href={localUrl(path)} aria-current={path === 'routes/' && onRoutes ? (Astro.url.pathname === localUrl(path) ? 'page' : 'location') : undefined}>{label}</a>
+        <a href={localUrl(path)} aria-current={navigationState(path)}>{label}</a>
       ))}
     </nav>
     <div class="header-contact">
@@ -24,7 +29,7 @@ const onRoutes = Astro.url.pathname.startsWith(localUrl('routes/'));
     </button>
     <nav id="mobile-nav" class="mobile-nav" popover="auto" aria-label="Основная навигация">
       {navigation.map(({ label, path }) => (
-        <a href={localUrl(path)} aria-current={path === 'routes/' && onRoutes ? (Astro.url.pathname === localUrl(path) ? 'page' : 'location') : undefined}>
+        <a href={localUrl(path)} aria-current={navigationState(path)}>
           {label}<Icon name="arrow" size={18} />
         </a>
       ))}

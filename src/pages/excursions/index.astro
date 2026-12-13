@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ExcursionGrid from '../../components/ExcursionGrid.astro';
+import Icon from '../../components/Icon.astro';
+import { site } from '../../data/site';
+import { getExcursions } from '../../lib/excursions';
+import { localUrl } from '../../lib/urls';
+
+const excursions = await getExcursions();
+const title = `Авторские экскурсии из КМВ | ${site.name}`;
+const description = 'Авторские экскурсии из КМВ: храмы Нижнего Архыза, Даргавс, Кисловодск и гора Кольцо. Посмотрите примеры программ и уточните условия поездки.';
+---
+
+<BaseLayout {title} {description}>
+  <section class="section container catalog" aria-labelledby="excursions-title">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки">
+      <a href={localUrl()}>Главная</a>
+      <Icon name="right" size={14} />
+      <span aria-current="page">Экскурсии</span>
+    </nav>
+    <p class="eyebrow"><Icon name="pin" size={16} /> Выезд из КМВ</p>
+    <h1 id="excursions-title">Авторские экскурсии</h1>
+    <p class="lead">От прогулки по Кисловодску на полдня до поездки на весь день по горной Осетии. Откройте экскурсию, чтобы посмотреть маршрут и остановки.</p>
+    <p class="demo-note">Демонстрационные программы. Длительность и размер группы ориентировочные.</p>
+    <ExcursionGrid {excursions} heading="h2" prioritizeFirst />
+  </section>
+</BaseLayout>
+
+<style>
+  .catalog { padding-top: clamp(2rem, 4vw, 4rem); }
+  .lead { max-width: 43rem; margin-top: 1rem; }
+  .demo-note { margin: 1.25rem 0 1rem; color: var(--muted); font-size: .9rem; }
+</style>
