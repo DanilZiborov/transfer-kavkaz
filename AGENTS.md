@@ -12,6 +12,7 @@
 - Не включай индексацию демо (`SITE_INDEXABLE`), аналитику или коммерческие интеграции без запроса. В изменяемых интерфейсах сохраняй клавиатурное управление и `prefers-reduced-motion`.
 
 ## Где искать
+- Оформление интерфейса и тон текстов — [дизайн сайта](docs/DESIGN.md).
 - Контакты и CTA: `src/data/contacts.ts`, `src/components/ContactButton.astro`, `src/components/ContactLink.astro`, `src/components/SiteContacts.astro`.
 - Направления: `src/content/routes.json`, `src/content.config.ts`, `src/pages/routes/[slug].astro`; главная — `src/pages/index.astro`.
 - SEO и Pages: `src/layouts/BaseLayout.astro`, `src/pages/sitemap.xml.ts`, `src/pages/robots.txt.ts`, `astro.config.mjs`, `.github/workflows/check.yml`.
